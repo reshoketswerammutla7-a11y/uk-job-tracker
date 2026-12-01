@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UK JobTracker</title>
+<style>
+body{background:#f6f7fb;font-family:Arial,sans-serif;margin:0}
+.container{max-width:900px;margin:0 auto;padding:20px}
+h1{margin-bottom:2px}
+.search-box{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:14px 0 12px;font-size:16px;box-sizing:border-box}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filters button{padding:8px 14px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer}
+.filters button.active{background:black;color:white}
+.form{background:white;padding:16px;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.form input,.form select{padding:10px;border:1px solid #ddd;border-radius:8px}
+.form button{grid-column:span 2;padding:12px;background:#2563eb;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.form{grid-template-columns:1fr}.form button{grid-column:span 1}}
+.card{background:white;padding:16px;border-radius:12px}
+.delete-btn{background:none;border:none;color:red;cursor:pointer;padding:0}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🇬🇧 UK JobTracker</h1>
+<p>Track UK jobs that sponsor visas</p>
+
+<input id="search" class="search-box" placeholder="🔍 Search company... e.g. Konrad" oninput="render()">
+
+<div class="filters" id="filters"></div>
+
+<form class="form" onsubmit="addJob(event)">
+<input id="company" placeholder="Company - e.g. Konrad">
+<input id="role" placeholder="Role - e.g. Frontend Developer">
+<input id="salary" placeholder="Salary - e.g. 42000" type="number">
+<select id="status"><option>Saved</option><option>Applied</option><option>Interview</option></select>
+<label style="grid-column:span 2"><input type="checkbox" id="sponsors" checked> This company sponsors a visa?</label>
+<button type="submit">+ Add Job</button>
+</form>
+
+<div class="grid" id="grid"></div>
+<p id="empty" style="display:none">No jobs found. Add one above.</p>
+</div>
+
+<script>
+let jobs = JSON.parse(localStorage.getItem('my-jobs') || 'null') || [
+{id:1,company:'Konrad',role:'Junior Frontend Developer',salary:42000,sponsors:true,status:'Saved'},
+{id:2,company:'Stripe',role:'Software Engineer',salary:75000,sponsors:true,status:'Applied'},
+{id:3,company:'Perceptic',role:'Software Developer',salary:45000,sponsors:false,status:'Saved'},
+];
+let filter='All';
+const filters=['All','Sponsors','Saved','Applied','Interview'];
+function save(){localStorage.setItem('my-jobs',JSON.stringify(jobs))}
+function render(){
+  const search=document.getElementById('search').value.toLowerCase();
+  document.getElementById('filters').innerHTML=filters.map(f=>`<button onclick="setFilter('${f}')" class="${filter===f?'active':''}">${f==='Sponsors'?'Sponsors Only':f}</button>`).join('');
+  const shown=jobs.filter(j=>{
+    const matchesSearch=j.company.toLowerCase().includes(search) || j.role.toLowerCase().includes(search);
+    if(!matchesSearch) return false;
+    if(filter==='All') return true;
+    if(filter==='Sponsors') return j.sponsors===true;
+    return j.status===filter;
+  });
+  document.getElementById('grid').innerHTML=shown.map(j=>`
+    <div class="card">
+      <h3 style="margin:0">${j.company}</h3>
+      <p>${j.role}</p>
+      <p>£${Number(j.salary).toLocaleString()} per year</p>
+      <p>${j.sponsors?'✅ Sponsors Visa':'❌ No Sponsorship'}</p>
+      <p>Status: ${j.status}</p>
+      <button class="delete-btn" onclick="deleteJob(${j.id})">Delete</button>
+    </div>`).join('');
+  document.getElementById('empty').style.display=shown.length?'none':'block';
+}
+function setFilter(f){filter=f;render()}
+function addJob(e){
+  e.preventDefault();
+  const company=document.getElementById('company').value;
+  const role=document.getElementById('role').value;
+  if(!company||!role){alert('Please fill in company and role');return}
+  jobs.push({id:Date.now(),company,role,salary:Number(document.getElementById('salary').value)||0,sponsors:document.getElementById('sponsors').checked,status:document.getElementById('status').value});
+  save();render();
+  document.getElementById('company').value='';document.getElementById('role').value='';document.getElementById('salary').value='';
+}
+function deleteJob(id){jobs=jobs.filter(j=>j.id!==id);save();render()}
+render();
+</script>
+</body>
+</html>
